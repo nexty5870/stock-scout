@@ -27,7 +27,7 @@ const mockResponse: ScanResponse = {
     },
     {
       stock: { symbol: 'MSFT', name: 'Microsoft', sector: 'Tech', marketCap: 2.8e12, price: 415.0, change: -0.5, volume: 30000000 },
-      signals: [],
+      signals: [{ type: 'volume', strength: 60, description: 'Volume spike', date: '2026-01-14' }],
       scoutScore: 45,
       breakdown: { insider: 0, institutional: 20, volume: 10, revenue: 10, technical: 5 },
     },
@@ -74,7 +74,7 @@ describe('Dashboard', () => {
     const statsBar = screen.getByTestId('stats-bar');
     expect(statsBar).toHaveTextContent('Universe: 2');
     expect(statsBar).toHaveTextContent('Avg Score: 65');
-    expect(statsBar).toHaveTextContent('With Signals: 1');
+    expect(statsBar).toHaveTextContent('With Signals: 2');
   });
 
   it('shows error state with retry button', async () => {
@@ -119,5 +119,63 @@ describe('Dashboard', () => {
     });
     fireEvent.click(screen.getByText('AAPL').closest('tr')!);
     expect(mockNavigate).toHaveBeenCalledWith('/stock/AAPL');
+  });
+
+  it('renders filter bar', async () => {
+    vi.mocked(api.scan).mockResolvedValue(mockResponse);
+    renderDashboard();
+    await waitFor(() => {
+      expect(screen.getByTestId('filter-bar')).toBeInTheDocument();
+    });
+  });
+
+  it('search filters stocks by symbol', async () => {
+    vi.mocked(api.scan).mockResolvedValue(mockResponse);
+    renderDashboard();
+    await waitFor(() => {
+      expect(screen.getByText('AAPL')).toBeInTheDocument();
+    });
+    fireEvent.change(screen.getByTestId('search-input'), { target: { value: 'micro' } });
+    expect(screen.queryByText('AAPL')).not.toBeInTheDocument();
+    expect(screen.getByText('MSFT')).toBeInTheDocument();
+  });
+
+  it('clearing search shows all stocks', async () => {
+    vi.mocked(api.scan).mockResolvedValue(mockResponse);
+    renderDashboard();
+    await waitFor(() => {
+      expect(screen.getByText('AAPL')).toBeInTheDocument();
+    });
+    fireEvent.change(screen.getByTestId('search-input'), { target: { value: 'AAPL' } });
+    expect(screen.queryByText('MSFT')).not.toBeInTheDocument();
+    fireEvent.change(screen.getByTestId('search-input'), { target: { value: '' } });
+    expect(screen.getByText('AAPL')).toBeInTheDocument();
+    expect(screen.getByText('MSFT')).toBeInTheDocument();
+  });
+
+  it('signal type filter shows only matching stocks', async () => {
+    vi.mocked(api.scan).mockResolvedValue(mockResponse);
+    renderDashboard();
+    await waitFor(() => {
+      expect(screen.getByText('AAPL')).toBeInTheDocument();
+    });
+    fireEvent.click(screen.getByTestId('signal-filter-insider'));
+    expect(screen.getByText('AAPL')).toBeInTheDocument();
+    expect(screen.queryByText('MSFT')).not.toBeInTheDocument();
+  });
+
+  it('combined filters use AND logic', async () => {
+    vi.mocked(api.scan).mockResolvedValue(mockResponse);
+    renderDashboard();
+    await waitFor(() => {
+      expect(screen.getByText('AAPL')).toBeInTheDocument();
+    });
+    // Filter by insider signal — only AAPL has insider
+    fireEvent.click(screen.getByTestId('signal-filter-insider'));
+    expect(screen.getByText('AAPL')).toBeInTheDocument();
+    // Now also search for "micro" — should match nothing (AAPL doesn't match, MSFT filtered by signal)
+    fireEvent.change(screen.getByTestId('search-input'), { target: { value: 'micro' } });
+    expect(screen.queryByText('AAPL')).not.toBeInTheDocument();
+    expect(screen.queryByText('MSFT')).not.toBeInTheDocument();
   });
 });

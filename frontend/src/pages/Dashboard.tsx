@@ -2,7 +2,9 @@ import { useState, useEffect, useMemo, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { api } from '../services/api.ts';
 import { StocksTable } from '../components/StocksTable.tsx';
-import type { ScoutResult } from '../types.ts';
+import { FilterBar, type FilterState } from '../components/FilterBar.tsx';
+import { useWatchlist } from '../hooks/useWatchlist.ts';
+import type { ScoutResult, SignalType } from '../types.ts';
 
 export function Dashboard() {
   const navigate = useNavigate();
@@ -10,6 +12,13 @@ export function Dashboard() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [lastScanned, setLastScanned] = useState<string | null>(null);
+  const { watchlist, toggle: toggleWatchlist, isWatched } = useWatchlist();
+
+  const [filters, setFilters] = useState<FilterState>({
+    search: '',
+    watchlistOnly: false,
+    signalTypes: new Set<SignalType>(),
+  });
 
   const loadData = useCallback(async () => {
     setLoading(true);
@@ -29,18 +38,62 @@ export function Dashboard() {
     loadData();
   }, [loadData]);
 
+  const filteredResults = useMemo(() => {
+    let filtered = results;
+
+    // Text search
+    if (filters.search) {
+      const q = filters.search.toLowerCase();
+      filtered = filtered.filter(r =>
+        r.stock.symbol.toLowerCase().includes(q) ||
+        r.stock.name.toLowerCase().includes(q)
+      );
+    }
+
+    // Watchlist only
+    if (filters.watchlistOnly) {
+      filtered = filtered.filter(r => isWatched(r.stock.symbol));
+    }
+
+    // Signal type filter (only when at least one is checked)
+    if (filters.signalTypes.size > 0) {
+      filtered = filtered.filter(r =>
+        r.signals.some(s => filters.signalTypes.has(s.type))
+      );
+    }
+
+    return filtered;
+  }, [results, filters, isWatched]);
+
   const stats = useMemo(() => {
-    const universeSize = results.length;
+    const universeSize = filteredResults.length;
     const avgScore = universeSize > 0
-      ? Math.round(results.reduce((sum, r) => sum + r.scoutScore, 0) / universeSize)
+      ? Math.round(filteredResults.reduce((sum, r) => sum + r.scoutScore, 0) / universeSize)
       : 0;
-    const withSignals = results.filter(r => r.signals.length > 0).length;
+    const withSignals = filteredResults.filter(r => r.signals.length > 0).length;
     return { universeSize, avgScore, withSignals };
-  }, [results]);
+  }, [filteredResults]);
 
   const handleRowClick = (symbol: string) => {
     navigate(`/stock/${symbol}`);
   };
+
+  const handleSearchChange = useCallback((value: string) => {
+    setFilters(prev => ({ ...prev, search: value }));
+  }, []);
+
+  const handleWatchlistToggle = useCallback(() => {
+    setFilters(prev => ({ ...prev, watchlistOnly: !prev.watchlistOnly }));
+  }, []);
+
+  const handleSignalTypeToggle = useCallback((type: SignalType) => {
+    setFilters(prev => {
+      const next = new Set(prev.signalTypes);
+      if (next.has(type)) next.delete(type);
+      else next.add(type);
+      return { ...prev, signalTypes: next };
+    });
+  }, []);
 
   if (loading && results.length === 0) {
     return (
@@ -89,6 +142,14 @@ export function Dashboard() {
         </button>
       </div>
 
+      {/* Filter bar */}
+      <FilterBar
+        filters={filters}
+        onSearchChange={handleSearchChange}
+        onWatchlistToggle={handleWatchlistToggle}
+        onSignalTypeToggle={handleSignalTypeToggle}
+      />
+
       {/* Stats bar */}
       <div className="flex gap-6 rounded-lg border border-zinc-700 bg-zinc-900 px-4 py-3 text-sm" data-testid="stats-bar">
         <div>
@@ -106,7 +167,12 @@ export function Dashboard() {
       </div>
 
       {/* Table */}
-      <StocksTable results={results} onRowClick={handleRowClick} />
+      <StocksTable
+        results={filteredResults}
+        onRowClick={handleRowClick}
+        watchlist={watchlist}
+        onToggleWatchlist={toggleWatchlist}
+      />
     </div>
   );
 }
