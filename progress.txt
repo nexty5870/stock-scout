@@ -58,3 +58,16 @@ Started: 2026-02-10 13:24
 - Files: src/lib/fmp-client.ts, src/lib/fmp-client.test.ts
 - **Learnings:** npm `omit=dev` is set globally on this machine; must use `--omit=''` when installing. Always check `npm config get omit`.
 ---
+
+## 2026-02-10 16:46 - US-002 (Run 2B): Technical Breakout Signal Detector
+- Created `backend/src/services/signals/technical.ts` with `detectTechnicalSignal()`
+- Fetches 50-day SMA, 200-day SMA, and current quote via FMPClient
+- Signal strength: 0 (no breakout), 30 (above 50 SMA), 60 (above 200 SMA), 80 (golden cross), 100 (golden cross + high volume)
+- High volume threshold: current volume > 1.2x average volume
+- Returns SignalResult with detailed description and full details object
+- Handles missing data and fetch errors gracefully (returns strength 0)
+- 8 tests covering all strength levels, edge cases, error handling, and structure
+- All 33 tests pass, typecheck passes
+- Files: backend/src/services/signals/technical.ts, backend/src/services/signals/technical.test.ts
+- **Learnings:** FMPClient mock pattern: use mockFetchSequence for multiple sequential fetch calls (sma50, sma200, quote). Each unique symbol avoids cache collisions in tests.
+---
