@@ -1,45 +1,53 @@
 # Progress Log
-Run: fece1ad6-94cb-4f7f-a2a7-5f88e30078b9
-Task: Build Stock Scout - investment intelligence dashboard
-Started: 2026-02-10 13:24
+Run: run3-dashboard-ui
+Task: Stock Scout — Run 3: Dashboard UI
+Started: 2026-02-10T17:20:00Z
 
 ## Codebase Patterns
-- Backend is in `backend/` dir, Hono.js + @hono/node-server + TypeScript
-- Backend app logic in `src/app.ts` (exported), server bootstrap in `src/index.ts`
-- Backend tests: vitest, `npm test` runs `vitest run`, test via `app.request()` (no server needed)
-- Backend dev: `npm run dev` uses tsx watch, listens on 0.0.0.0:5184
-- CORS configured for frontend origins (localhost:5183, 0.0.0.0:5183)
-- Frontend is in `frontend/` dir, Vite + React + TS
-- Tailwind CSS 4 via `@tailwindcss/vite` plugin (no postcss config needed)
-- Tests: vitest with jsdom, `npm test` runs `vitest run`
-- Test setup: `src/test-setup.ts` imports `@testing-library/jest-dom/vitest`
-- Vite dev server: 0.0.0.0:5183
-- Dark theme: `bg-zinc-950`, `text-zinc-100`, color-scheme dark on html
-- Custom theme colors: `--color-bullish` (green), `--color-bearish` (red), `--color-neutral` (amber)
-- Layout component wraps all pages with header + main
+- Frontend: Vite + React 19 + TS + Tailwind CSS 4, port 5183
+- Routing: react-router-dom with BrowserRouter in main.tsx, Routes in App.tsx
+- Layout component wraps all routes in App.tsx
+- Pages go in frontend/src/pages/, components in frontend/src/components/
+- Tests use vitest + @testing-library/react, wrap in MemoryRouter for routing tests
+- Typecheck: `npx tsc --noEmit` (tsc -b has pre-existing vite config error)
+- Tests: `npx vitest run`
+- API client at frontend/src/services/api.ts
 
 ---
 
-## 2026-02-10 13:26 - US-001: Scaffold Vite + React + TypeScript frontend project
-- Initialized Vite + React + TypeScript project in frontend/
-- Installed and configured Tailwind CSS 4 via @tailwindcss/vite
-- Configured vite dev server on 0.0.0.0:5183
-- Created Layout component with Stock Scout header, dark theme
-- Set up vitest with jsdom, @testing-library/react, jest-dom
-- 3 tests: header renders, dark bg class, placeholder text
-- Files: vite.config.ts, src/App.tsx, src/components/Layout.tsx, src/index.css, src/test-setup.ts, src/App.test.tsx
-- **Learnings:** Tailwind CSS 4 uses @tailwindcss/vite plugin directly, no postcss.config needed. Custom theme vars via @theme directive.
+## 2026-02-10 17:20 - US-001: API client service with fetch wrapper
+- Created frontend/src/services/api.ts with scan(), getStock(), getSignals()
+- (completed in prior session)
 ---
 
-## 2026-02-10 13:36 - US-002: Scaffold Hono.js API server with health endpoint
-- Created backend/ with Hono.js API server on 0.0.0.0:5184
-- Installed hono, @hono/node-server, typescript, tsx, vitest
-- App split: src/app.ts (Hono app + routes), src/index.ts (server bootstrap)
-- CORS middleware for frontend origin
-- GET /api/health returns { status: 'ok', timestamp: ISO }
-- tsconfig.json with strict mode, ESM
-- 4 tests: status ok + timestamp, JSON content-type, CORS headers, OPTIONS preflight
-- All tests pass, typecheck passes
-- Files: package.json, tsconfig.json, .gitignore, src/app.ts, src/index.ts, src/app.test.ts
-- **Learnings:** Hono's `app.request()` allows testing without starting a server. Split app from server entry for testability.
+## 2026-02-10 17:20 - US-002: Install react-router-dom and set up routing in App.tsx
+- Installed react-router-dom
+- Wrapped App in BrowserRouter in main.tsx
+- Created Routes in App.tsx: / → Dashboard, /stock/:symbol → StockDetail
+- Created placeholder pages: Dashboard.tsx, StockDetail.tsx
+- Updated App.test.tsx to use MemoryRouter with initialEntries
+- 4 tests: header, dark bg, Dashboard at /, StockDetail at /stock/AAPL
+- All 11 tests pass (7 api + 4 app)
+- **Learnings:** Use MemoryRouter with initialEntries for route testing
+---
+
+## 2026-02-10 17:45 - US-005: Stock Detail page with signals list
+- Implemented full StockDetail.tsx with company header, price/change coloring, sector badge, market cap
+- Signals rendered as cards with type icons, strength bars (green >50, amber 25-50, red <25), descriptions, dates
+- Loading spinner and error state with back link
+- Back button links to dashboard
+- Updated App.test.tsx to expect loading spinner instead of old placeholder text
+- 6 tests: loading state, renders stock data, signal colors, error state, negative change coloring, back button
+- All 32 tests pass, typecheck passes
+- **Learnings:** Signal strength color thresholds: >50 green, 25-50 amber, <25 red
+---
+
+## 2026-02-10 17:49 - US-006: Watchlist with localStorage and star toggle
+- Created frontend/src/hooks/useWatchlist.ts: custom hook with add/remove/toggle/isWatched, persists to localStorage
+- Created frontend/src/components/WatchlistToggle.tsx: star button (★/☆) with stopPropagation
+- Updated StocksTable to accept optional watchlist/onToggleWatchlist props, renders WatchlistToggle column
+- 8 tests for useWatchlist (CRUD, persistence, corrupt data handling)
+- 5 tests for WatchlistToggle (star states, click, aria-labels)
+- All 45 tests pass, typecheck clean
+- **Learnings:** hooks go in frontend/src/hooks/
 ---
