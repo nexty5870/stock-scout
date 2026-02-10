@@ -1,0 +1,27 @@
+# Progress Log
+Run: fece1ad6-94cb-4f7f-a2a7-5f88e30078b9
+Task: Build Stock Scout - investment intelligence dashboard
+Started: 2026-02-10 13:24
+
+## Codebase Patterns
+- Frontend is in `frontend/` dir, Vite + React + TS
+- Tailwind CSS 4 via `@tailwindcss/vite` plugin (no postcss config needed)
+- Tests: vitest with jsdom, `npm test` runs `vitest run`
+- Test setup: `src/test-setup.ts` imports `@testing-library/jest-dom/vitest`
+- Vite dev server: 0.0.0.0:5183
+- Dark theme: `bg-zinc-950`, `text-zinc-100`, color-scheme dark on html
+- Custom theme colors: `--color-bullish` (green), `--color-bearish` (red), `--color-neutral` (amber)
+- Layout component wraps all pages with header + main
+
+---
+
+## 2026-02-10 13:26 - US-001: Scaffold Vite + React + TypeScript frontend project
+- Initialized Vite + React + TypeScript project in frontend/
+- Installed and configured Tailwind CSS 4 via @tailwindcss/vite
+- Configured vite dev server on 0.0.0.0:5183
+- Created Layout component with Stock Scout header, dark theme
+- Set up vitest with jsdom, @testing-library/react, jest-dom
+- 3 tests: header renders, dark bg class, placeholder text
+- Files: vite.config.ts, src/App.tsx, src/components/Layout.tsx, src/index.css, src/test-setup.ts, src/App.test.tsx
+- **Learnings:** Tailwind CSS 4 uses @tailwindcss/vite plugin directly, no postcss.config needed. Custom theme vars via @theme directive.
+---
