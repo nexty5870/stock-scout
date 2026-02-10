@@ -49,3 +49,22 @@ Started: 2026-02-10T22:32Z
 - Files changed: backend/src/signals/institutional-detector.ts, backend/src/signals/institutional-detector.test.ts (11 tests)
 - **Learnings:** Same pattern as insider detector - define local interface for FMP data shape, aggregate, score components, clamp, build description.
 ---
+
+## 2026-02-10 23:13 - US-005: Implement revenue signal detector
+- Created backend/src/signals/revenue-detector.ts with detectRevenueSignals() function
+- Scores based on: revenue acceleration (up to 35pts), improving margins (up to 35pts), earnings/EPS growth (up to 30pts)
+- Needs minimum 3 quarters of data to analyze; returns empty array for insufficient data or no positive signals
+- 9 tests covering: null input, insufficient quarters, flat/declining revenue, acceleration, margins, EPS growth, strength bounds, signal shape
+- Files changed: backend/src/signals/revenue-detector.ts, backend/src/signals/revenue-detector.test.ts
+- **Learnings:** Same detector pattern as others. Revenue detector uses IncomeStatementData[] directly from types.ts (no local interface needed). Description gets capitalized so tests should use case-insensitive matching.
+---
+
+## 2026-02-10 23:28 - US-006: Implement technical signal detector
+- Created backend/src/signals/technical-detector.ts with detectTechnicalSignals() function
+- Takes TechnicalData { sma50, sma200, rsi } arrays of TechnicalIndicatorPoint
+- Golden cross: detects 50-day SMA crossing above 200-day SMA, scores 40-100 based on spread percentage
+- RSI oversold bounce: detects RSI dropping below 30 then recovering above 35, scores 30-100 based on recovery magnitude
+- 14 tests covering: null/empty input, insufficient data, golden cross detection/non-detection/always-above, RSI bounce/still-oversold/never-oversold/weak-bounce, strength scaling, combined signals, strength bounds
+- Files changed: backend/src/signals/technical-detector.ts, backend/src/signals/technical-detector.test.ts
+- **Learnings:** Technical detector differs from others: takes structured TechnicalData object (3 arrays) instead of a single array. FMP returns data most-recent-first. Date-keyed map needed to pair SMA50/SMA200 points.
+---
