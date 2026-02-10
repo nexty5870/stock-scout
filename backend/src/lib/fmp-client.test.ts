@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { FMPClient, FMPError } from './fmp-client.js';
+import { FMPClient, FMPError, fmpClient } from './fmp-client.js';
 
 function mockFetch(data: unknown, status = 200) {
   return vi.fn().mockResolvedValue({
@@ -133,6 +133,73 @@ describe('FMPClient', () => {
 
       await expect(client.getQuote('ACME')).rejects.toThrow(FMPError);
       await expect(client.getQuote('ACME')).rejects.toThrow('Network error');
+    });
+  });
+
+  describe('getDailyPrices', () => {
+    it('fetches historical prices with default 30 days', async () => {
+      const mockData = { symbol: 'ACME', historical: [{ date: '2026-01-01', close: 100 }] };
+      globalThis.fetch = mockFetch(mockData);
+
+      const result = await client.getDailyPrices('ACME');
+      expect(result).toEqual(mockData);
+
+      const url = new URL((globalThis.fetch as ReturnType<typeof vi.fn>).mock.calls[0][0]);
+      expect(url.pathname).toBe('/api/v3/historical-price-full/ACME');
+      expect(url.searchParams.get('timeseries')).toBe('30');
+    });
+
+    it('fetches historical prices with custom days', async () => {
+      globalThis.fetch = mockFetch({ symbol: 'ACME', historical: [] });
+
+      await client.getDailyPrices('ACME', 90);
+
+      const url = new URL((globalThis.fetch as ReturnType<typeof vi.fn>).mock.calls[0][0]);
+      expect(url.searchParams.get('timeseries')).toBe('90');
+    });
+  });
+
+  describe('rate limiting', () => {
+    it('allows up to 5 requests without delay', async () => {
+      globalThis.fetch = mockFetch([]);
+
+      const start = Date.now();
+      // Use different endpoints to avoid cache hits
+      await Promise.all([
+        client.getQuote('A'),
+        client.getQuote('B'),
+        client.getQuote('C'),
+        client.getQuote('D'),
+        client.getQuote('E'),
+      ]);
+      const elapsed = Date.now() - start;
+      expect(elapsed).toBeLessThan(500);
+      expect((globalThis.fetch as ReturnType<typeof vi.fn>)).toHaveBeenCalledTimes(5);
+    });
+
+    it('delays 6th request when 5 are made within 1 second', async () => {
+      globalThis.fetch = mockFetch([]);
+
+      const start = Date.now();
+      // Fire 6 requests — the 6th should be delayed
+      await Promise.all([
+        client.getQuote('A'),
+        client.getQuote('B'),
+        client.getQuote('C'),
+        client.getQuote('D'),
+        client.getQuote('E'),
+        client.getQuote('F'),
+      ]);
+      const elapsed = Date.now() - start;
+      // 6th request should have waited ~1 second
+      expect(elapsed).toBeGreaterThanOrEqual(900);
+      expect((globalThis.fetch as ReturnType<typeof vi.fn>)).toHaveBeenCalledTimes(6);
+    });
+  });
+
+  describe('singleton', () => {
+    it('exports a singleton fmpClient instance', () => {
+      expect(fmpClient).toBeInstanceOf(FMPClient);
     });
   });
 
