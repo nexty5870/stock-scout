@@ -29,7 +29,8 @@ describe('App', () => {
         <App />
       </MemoryRouter>,
     )
-    expect(screen.getByText('Dashboard')).toBeInTheDocument()
+    // Dashboard now shows loading state on mount (calls api.scan)
+    expect(screen.getByTestId('loading')).toBeInTheDocument()
   })
 
   it('renders Stock Detail at /stock/:symbol', () => {
