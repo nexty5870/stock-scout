@@ -1,9 +1,12 @@
 import { useState, useMemo } from 'react';
 import type { ScoutResult } from '../types.ts';
+import { WatchlistToggle } from './WatchlistToggle.tsx';
 
 interface StocksTableProps {
   results: ScoutResult[];
   onRowClick: (symbol: string) => void;
+  watchlist?: string[];
+  onToggleWatchlist?: (symbol: string) => void;
 }
 
 type SortKey = 'rank' | 'symbol' | 'name' | 'scoutScore' | 'marketCap' | 'price' | 'change' | 'topSignal';
@@ -57,7 +60,7 @@ const COLUMNS: { key: SortKey; label: string; mono?: boolean }[] = [
   { key: 'topSignal', label: 'Top Signal' },
 ];
 
-export function StocksTable({ results, onRowClick }: StocksTableProps) {
+export function StocksTable({ results, onRowClick, watchlist, onToggleWatchlist }: StocksTableProps) {
   const [sortKey, setSortKey] = useState<SortKey>('scoutScore');
   const [sortDir, setSortDir] = useState<SortDir>('desc');
 
@@ -93,6 +96,9 @@ export function StocksTable({ results, onRowClick }: StocksTableProps) {
       <table className="w-full border-collapse bg-zinc-900 text-sm text-zinc-100">
         <thead>
           <tr className="border-b border-zinc-700 bg-zinc-800/50">
+            {onToggleWatchlist && (
+              <th className="w-10 px-2 py-2 text-center text-xs font-medium uppercase tracking-wider text-zinc-400">★</th>
+            )}
             {COLUMNS.map(col => (
               <th
                 key={col.key}
@@ -116,6 +122,14 @@ export function StocksTable({ results, onRowClick }: StocksTableProps) {
                 onClick={() => onRowClick(result.stock.symbol)}
                 className="cursor-pointer border-b border-zinc-700/50 transition-colors hover:bg-zinc-800"
               >
+                {onToggleWatchlist && (
+                  <td className="px-2 py-2 text-center">
+                    <WatchlistToggle
+                      watched={watchlist?.includes(result.stock.symbol) ?? false}
+                      onToggle={() => onToggleWatchlist(result.stock.symbol)}
+                    />
+                  </td>
+                )}
                 <td className="px-3 py-2 font-mono">{rank}</td>
                 <td className="px-3 py-2 font-semibold text-zinc-50">{result.stock.symbol}</td>
                 <td className="px-3 py-2 text-zinc-300">{result.stock.name}</td>
