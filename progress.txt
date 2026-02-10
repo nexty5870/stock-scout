@@ -4,6 +4,8 @@ Task: Build Stock Scout - investment intelligence dashboard
 Started: 2026-02-10 13:24
 
 ## Codebase Patterns
+- Signal types in `backend/src/services/signals/types.ts`, barrel in `index.ts`
+- Signal detectors go in `backend/src/services/signals/` directory
 - Backend is in `backend/` dir, Hono.js + @hono/node-server + TypeScript
 - Backend app logic in `src/app.ts` (exported), server bootstrap in `src/index.ts`
 - Backend tests: vitest, `npm test` runs `vitest run`, test via `app.request()` (no server needed)
@@ -57,4 +59,13 @@ Started: 2026-02-10 13:24
 - Added @types/node devDependency
 - Files: src/lib/fmp-client.ts, src/lib/fmp-client.test.ts
 - **Learnings:** npm `omit=dev` is set globally on this machine; must use `--omit=''` when installing. Always check `npm config get omit`.
+---
+
+## 2026-02-10 16:22 - US-001: Create signals directory and Signal helper types
+- Created backend/src/services/signals/ directory
+- Created types.ts with SignalResult, InsiderTransaction, InstitutionalHolder, DailyPrice interfaces
+- Created index.ts barrel export
+- 5 tests: smoke tests for each interface + barrel import test
+- All 22 tests pass, typecheck passes
+- **Learnings:** FMP client methods return unknown[]; typed interfaces in signals/types.ts will be used to cast responses
 ---
