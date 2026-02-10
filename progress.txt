@@ -17,6 +17,9 @@ Started: 2026-02-10 13:24
 - Dark theme: `bg-zinc-950`, `text-zinc-100`, color-scheme dark on html
 - Custom theme colors: `--color-bullish` (green), `--color-bearish` (red), `--color-neutral` (amber)
 - Layout component wraps all pages with header + main
+- FMP client in `backend/src/lib/fmp-client.ts`, import { FMPClient, FMPError }
+- npm has `omit=dev` set globally; use `--omit=''` flag when installing devDeps
+- @types/node needed for process.env usage in backend
 
 ---
 
@@ -42,4 +45,16 @@ Started: 2026-02-10 13:24
 - All tests pass, typecheck passes
 - Files: package.json, tsconfig.json, .gitignore, src/app.ts, src/index.ts, src/app.test.ts
 - **Learnings:** Hono's `app.request()` allows testing without starting a server. Split app from server entry for testability.
+---
+
+## 2026-02-10 14:04 - US-003: FMP API client with caching layer
+- Created `backend/src/lib/fmp-client.ts` with FMPClient class
+- All methods: screenStocks, getInsiderTrading, getInstitutionalHolders, getIncomeStatement, getTechnicalIndicator, getQuote, getCompanyProfile
+- In-memory cache with 1-hour TTL, clearCache() method
+- FMPError class for typed error handling
+- API key from env FMP_API_KEY with fallback to hardcoded key
+- 13 tests with mocked fetch: all methods, cache hit, cache expiry, cache clear, HTTP errors, network errors
+- Added @types/node devDependency
+- Files: src/lib/fmp-client.ts, src/lib/fmp-client.test.ts
+- **Learnings:** npm `omit=dev` is set globally on this machine; must use `--omit=''` when installing. Always check `npm config get omit`.
 ---
