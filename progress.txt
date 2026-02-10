@@ -83,3 +83,16 @@ Started: 2026-02-10 13:24
 - Files: scanner.ts, screener.ts, scanner.test.ts
 - **Learnings:** Shared types.ts can't be imported due to rootDir constraint; define types locally or re-export from screener. Concurrency limiter pattern works well with worker pool approach.
 ---
+
+## 2026-02-10 17:29 - US-005: API Endpoints for Scan and Stock Detail
+- Updated `backend/src/app.ts` with 3 new routes: GET /api/scan, GET /api/stock/:symbol, GET /api/signals/:symbol
+- /api/scan calls scanner.scan() and returns ScanResponse
+- /api/stock/:symbol fetches quote + profile + signals + scoutScore
+- /api/signals/:symbol returns signals and breakdown for a symbol
+- All routes have try/catch with 500 error responses
+- Symbol params uppercased automatically
+- 11 tests in app.test.ts using vi.mock for scanner, scout-score, fmp-client
+- All 55 tests pass, typecheck passes
+- Files changed: src/app.ts, src/app.test.ts
+- **Learnings:** vi.mock + vi.mocked pattern works cleanly for mocking module-level imports in Hono app tests.
+---
