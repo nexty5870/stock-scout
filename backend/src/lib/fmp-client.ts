@@ -110,6 +110,12 @@ export class FMPClient {
     return this.fetch<unknown[]>(`/quote/${symbol}`);
   }
 
+  async getDailyPrices(symbol: string, days = 30): Promise<{ historical: unknown[] }> {
+    return this.fetch<{ historical: unknown[] }>(`/historical-price-full/${symbol}`, {
+      timeseries: String(days),
+    });
+  }
+
   async getCompanyProfile(symbol: string): Promise<unknown[]> {
     return this.fetch<unknown[]>(`/profile/${symbol}`);
   }
