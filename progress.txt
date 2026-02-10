@@ -28,3 +28,24 @@ Started: 2026-02-10T22:32Z
 - Files changed: backend/src/signals/insider-detector.ts, backend/src/signals/insider-detector.test.ts
 - **Learnings:** Signal detectors take raw FMP data arrays and return Signal[]. InsiderTrade interface defined locally since FMP client returns unknown[].
 ---
+
+## 2026-02-10 23:03 - US-004: Implement volume signal detector
+- Created backend/src/signals/volume-detector.ts with detectVolumeSignals() function
+- Takes QuoteData (with volume/avgVolume) and optional HistoricalDataPoint[] for 50-day avg computation
+- Scoring: spike magnitude (0-50pts based on volume ratio) + sustained volume (0-50pts, 10pts per elevated day)
+- 2x+ above 50-day average required to generate a signal; sustained elevated volume scores higher than one-off spikes
+- Returns Signal[] with type 'volume', strength 0-100, description, metadata
+- 11 tests covering: null input, normal volume, 2x+ threshold, sustained vs one-off, strength bounds, metadata structure
+- Files changed: backend/src/signals/volume-detector.ts, backend/src/signals/volume-detector.test.ts
+- **Learnings:** Same detector pattern; volume detectors need two inputs (quote + history) unlike insider/institutional which just take arrays.
+---
+
+## 2026-02-10 22:53 - US-003: Implement institutional signal detector
+- Created backend/src/signals/institutional-detector.ts with detectInstitutionalSignals() function
+- Scores based on: new positions (35pts), increased vs decreased ratio (35pts), notable institutions (30pts)
+- Notable institutions list includes BlackRock, Vanguard, Fidelity, ARK Invest, etc.
+- Returns Signal[] with type 'institutional', strength 0-100, description, metadata
+- Returns empty array when no significant activity (strength < 10)
+- Files changed: backend/src/signals/institutional-detector.ts, backend/src/signals/institutional-detector.test.ts (11 tests)
+- **Learnings:** Same pattern as insider detector - define local interface for FMP data shape, aggregate, score components, clamp, build description.
+---
