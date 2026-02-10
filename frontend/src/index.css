@@ -1,0 +1,17 @@
+@import "tailwindcss";
+
+@theme {
+  --font-mono: "JetBrains Mono", "Fira Code", "Courier New", monospace;
+  --color-bullish: #22c55e;
+  --color-bearish: #ef4444;
+  --color-neutral: #f59e0b;
+}
+
+html {
+  color-scheme: dark;
+}
+
+body {
+  @apply bg-zinc-950 text-zinc-100 antialiased;
+  margin: 0;
+}
