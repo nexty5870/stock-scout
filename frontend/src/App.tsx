@@ -1,9 +1,15 @@
+import { Routes, Route } from 'react-router-dom'
 import { Layout } from './components/Layout'
+import { Dashboard } from './pages/Dashboard'
+import { StockDetail } from './pages/StockDetail'
 
 function App() {
   return (
     <Layout>
-      <p className="text-zinc-400">Dashboard loading...</p>
+      <Routes>
+        <Route path="/" element={<Dashboard />} />
+        <Route path="/stock/:symbol" element={<StockDetail />} />
+      </Routes>
     </Layout>
   )
 }
