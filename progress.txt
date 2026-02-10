@@ -58,3 +58,14 @@ Started: 2026-02-10 13:24
 - Files: src/lib/fmp-client.ts, src/lib/fmp-client.test.ts
 - **Learnings:** npm `omit=dev` is set globally on this machine; must use `--omit=''` when installing. Always check `npm config get omit`.
 ---
+
+## 2026-02-10 14:15 - US-001: Create shared TypeScript types package
+- Created `shared/` directory with types.ts, package.json, tsconfig.json
+- Defined: Stock, Signal, SignalType, ScoutResult, ScanResponse, StockDetail, IncomeStatementData, PricePoint
+- 6 tests using node:test verifying all interface shapes
+- Updated backend/tsconfig.json: rootDir=".." + include shared/types.ts
+- Updated frontend/tsconfig.app.json: include shared/types.ts
+- Fixed pre-existing frontend build error: added `/// <reference types="vitest/config" />` to vite.config.ts
+- Files: shared/types.ts, shared/types.test.ts, shared/package.json, shared/tsconfig.json, shared/.gitignore, backend/tsconfig.json, frontend/tsconfig.app.json, frontend/vite.config.ts
+- **Learnings:** Backend rootDir must be set to ".." to include ../shared in compilation. Frontend uses `tsc -b` with project references; including shared/types.ts in tsconfig.app.json works without rootDir changes since noEmit is true.
+---
