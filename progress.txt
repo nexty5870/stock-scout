@@ -71,3 +71,15 @@ Started: 2026-02-10 13:24
 - Files: backend/src/services/signals/technical.ts, backend/src/services/signals/technical.test.ts
 - **Learnings:** FMPClient mock pattern: use mockFetchSequence for multiple sequential fetch calls (sma50, sma200, quote). Each unique symbol avoids cache collisions in tests.
 ---
+
+## 2026-02-10 17:25 - US-004: Scanner Service with Caching
+- Created `backend/src/services/screener.ts` — screenMidCapTech() using FMPClient.screenStocks()
+- Created `backend/src/services/scanner.ts` — scan() with 1-hour in-memory cache, concurrency-limited (max 3) scoring
+- mapWithConcurrency helper for controlled parallel processing
+- clearScanCache() exported for testing
+- ScanResponse includes results (sorted by score desc), lastScanned, universeSize
+- 7 tests: screener+score integration, sorting, timestamps, caching, cache invalidation, concurrency limit, response shape
+- All 48 tests pass, typecheck passes
+- Files: scanner.ts, screener.ts, scanner.test.ts
+- **Learnings:** Shared types.ts can't be imported due to rootDir constraint; define types locally or re-export from screener. Concurrency limiter pattern works well with worker pool approach.
+---
