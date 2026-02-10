@@ -41,3 +41,13 @@ Started: 2026-02-10T17:20:00Z
 - All 32 tests pass, typecheck passes
 - **Learnings:** Signal strength color thresholds: >50 green, 25-50 amber, <25 red
 ---
+
+## 2026-02-10 17:49 - US-006: Watchlist with localStorage and star toggle
+- Created frontend/src/hooks/useWatchlist.ts: custom hook with add/remove/toggle/isWatched, persists to localStorage
+- Created frontend/src/components/WatchlistToggle.tsx: star button (★/☆) with stopPropagation
+- Updated StocksTable to accept optional watchlist/onToggleWatchlist props, renders WatchlistToggle column
+- 8 tests for useWatchlist (CRUD, persistence, corrupt data handling)
+- 5 tests for WatchlistToggle (star states, click, aria-labels)
+- All 45 tests pass, typecheck clean
+- **Learnings:** hooks go in frontend/src/hooks/
+---
