@@ -9,6 +9,12 @@ app.use('/*', cors({
   allowHeaders: ['Content-Type'],
 }));
 
+app.get('/api/screener', async (c) => {
+  const { screenMidCapTech } = await import('./services/screener.js');
+  const stocks = await screenMidCapTech();
+  return c.json(stocks);
+});
+
 app.get('/api/health', (c) => {
   return c.json({
     status: 'ok',
