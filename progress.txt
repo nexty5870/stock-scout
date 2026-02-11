@@ -68,3 +68,14 @@ Started: 2026-02-10T22:32Z
 - Files changed: backend/src/signals/technical-detector.ts, backend/src/signals/technical-detector.test.ts
 - **Learnings:** Technical detector differs from others: takes structured TechnicalData object (3 arrays) instead of a single array. FMP returns data most-recent-first. Date-keyed map needed to pair SMA50/SMA200 points.
 ---
+
+## 2026-02-11 01:33 - US-008: Implement scanner service
+- Created backend/src/lib/scanner.ts with Scanner class
+- screenStocks with $500M-$10B market cap, Technology sector
+- Runs all 5 signal detectors on each stock in parallel (Promise.all for FMP calls)
+- Calculates scout score via calculateScoutScore, sorts results descending
+- In-memory cache with 1-hour TTL, clearCache() method
+- 12 tests covering: correct params, response structure, sorting, all detectors run, score/breakdown, stock mapping, caching, cache invalidation, clearCache, empty results, API error handling, relative scoring
+- Files changed: backend/src/lib/scanner.ts, backend/src/lib/scanner.test.ts
+- **Learnings:** FMP API calls per stock can be parallelized with Promise.all + .catch() for resilience. Quote data needs double cast (unknown first) due to Record<string,unknown> vs typed interface.
+---
