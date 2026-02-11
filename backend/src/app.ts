@@ -1,5 +1,6 @@
 import { Hono } from 'hono';
 import { cors } from 'hono/cors';
+import { createRoutes } from './routes.js';
 
 const app = new Hono();
 
@@ -15,5 +16,9 @@ app.get('/api/health', (c) => {
     timestamp: new Date().toISOString(),
   });
 });
+
+// Mount API routes
+const routes = createRoutes();
+app.route('/', routes);
 
 export default app;

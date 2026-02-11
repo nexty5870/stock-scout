@@ -1,45 +1,94 @@
 # Progress Log
-Run: fece1ad6-94cb-4f7f-a2a7-5f88e30078b9
-Task: Build Stock Scout - investment intelligence dashboard
-Started: 2026-02-10 13:24
+Run: feature-dev
+Task: Stock Scout Backend: Signal Detectors, Scanner & API Routes
+Started: 2026-02-10T22:32Z
 
 ## Codebase Patterns
-- Backend is in `backend/` dir, Hono.js + @hono/node-server + TypeScript
-- Backend app logic in `src/app.ts` (exported), server bootstrap in `src/index.ts`
-- Backend tests: vitest, `npm test` runs `vitest run`, test via `app.request()` (no server needed)
-- Backend dev: `npm run dev` uses tsx watch, listens on 0.0.0.0:5184
-- CORS configured for frontend origins (localhost:5183, 0.0.0.0:5183)
-- Frontend is in `frontend/` dir, Vite + React + TS
-- Tailwind CSS 4 via `@tailwindcss/vite` plugin (no postcss config needed)
-- Tests: vitest with jsdom, `npm test` runs `vitest run`
-- Test setup: `src/test-setup.ts` imports `@testing-library/jest-dom/vitest`
-- Vite dev server: 0.0.0.0:5183
-- Dark theme: `bg-zinc-950`, `text-zinc-100`, color-scheme dark on html
-- Custom theme colors: `--color-bullish` (green), `--color-bearish` (red), `--color-neutral` (amber)
-- Layout component wraps all pages with header + main
+- Backend uses Hono.js with ESM modules (type: module in package.json)
+- TypeScript with bundler moduleResolution, target ES2022
+- Tests use vitest (run with `npm test` / `vitest run`)
+- FMP client at backend/src/lib/fmp-client.ts with caching built in
+- Backend port 5184, frontend port 5183
+- Import paths use .js extension (ESM convention)
 
 ---
 
-## 2026-02-10 13:26 - US-001: Scaffold Vite + React + TypeScript frontend project
-- Initialized Vite + React + TypeScript project in frontend/
-- Installed and configured Tailwind CSS 4 via @tailwindcss/vite
-- Configured vite dev server on 0.0.0.0:5183
-- Created Layout component with Stock Scout header, dark theme
-- Set up vitest with jsdom, @testing-library/react, jest-dom
-- 3 tests: header renders, dark bg class, placeholder text
-- Files: vite.config.ts, src/App.tsx, src/components/Layout.tsx, src/index.css, src/test-setup.ts, src/App.test.tsx
-- **Learnings:** Tailwind CSS 4 uses @tailwindcss/vite plugin directly, no postcss.config needed. Custom theme vars via @theme directive.
+## 2026-02-10 22:32 - US-001: Add shared types to backend
+- Created backend/src/types.ts with all shared types: Stock, Signal, SignalType, ScoutResult, ScanResponse, IncomeStatementData, PricePoint, StockDetail
+- Types defined to match frontend API contract
+- Files changed: backend/src/types.ts, backend/src/types.test.ts
+- **Learnings:** No frontend types.ts exists yet; types are defined fresh based on the API contract spec. All 25 existing tests still pass.
 ---
 
-## 2026-02-10 13:36 - US-002: Scaffold Hono.js API server with health endpoint
-- Created backend/ with Hono.js API server on 0.0.0.0:5184
-- Installed hono, @hono/node-server, typescript, tsx, vitest
-- App split: src/app.ts (Hono app + routes), src/index.ts (server bootstrap)
-- CORS middleware for frontend origin
-- GET /api/health returns { status: 'ok', timestamp: ISO }
-- tsconfig.json with strict mode, ESM
-- 4 tests: status ok + timestamp, JSON content-type, CORS headers, OPTIONS preflight
-- All tests pass, typecheck passes
-- Files: package.json, tsconfig.json, .gitignore, src/app.ts, src/index.ts, src/app.test.ts
-- **Learnings:** Hono's `app.request()` allows testing without starting a server. Split app from server entry for testability.
+## 2026-02-10 22:43 - US-002: Implement insider signal detector
+- Created backend/src/signals/insider-detector.ts with detectInsiderSignals() function
+- Scores based on: net buy/sell ratio (35pts), cluster buys within 30 days (35pts), large purchases (30pts)
+- Returns Signal[] with type 'insider', strength 0-100, description, metadata
+- Returns empty array when no significant activity (strength < 10)
+- Files changed: backend/src/signals/insider-detector.ts, backend/src/signals/insider-detector.test.ts
+- **Learnings:** Signal detectors take raw FMP data arrays and return Signal[]. InsiderTrade interface defined locally since FMP client returns unknown[].
+---
+
+## 2026-02-10 23:03 - US-004: Implement volume signal detector
+- Created backend/src/signals/volume-detector.ts with detectVolumeSignals() function
+- Takes QuoteData (with volume/avgVolume) and optional HistoricalDataPoint[] for 50-day avg computation
+- Scoring: spike magnitude (0-50pts based on volume ratio) + sustained volume (0-50pts, 10pts per elevated day)
+- 2x+ above 50-day average required to generate a signal; sustained elevated volume scores higher than one-off spikes
+- Returns Signal[] with type 'volume', strength 0-100, description, metadata
+- 11 tests covering: null input, normal volume, 2x+ threshold, sustained vs one-off, strength bounds, metadata structure
+- Files changed: backend/src/signals/volume-detector.ts, backend/src/signals/volume-detector.test.ts
+- **Learnings:** Same detector pattern; volume detectors need two inputs (quote + history) unlike insider/institutional which just take arrays.
+---
+
+## 2026-02-10 22:53 - US-003: Implement institutional signal detector
+- Created backend/src/signals/institutional-detector.ts with detectInstitutionalSignals() function
+- Scores based on: new positions (35pts), increased vs decreased ratio (35pts), notable institutions (30pts)
+- Notable institutions list includes BlackRock, Vanguard, Fidelity, ARK Invest, etc.
+- Returns Signal[] with type 'institutional', strength 0-100, description, metadata
+- Returns empty array when no significant activity (strength < 10)
+- Files changed: backend/src/signals/institutional-detector.ts, backend/src/signals/institutional-detector.test.ts (11 tests)
+- **Learnings:** Same pattern as insider detector - define local interface for FMP data shape, aggregate, score components, clamp, build description.
+---
+
+## 2026-02-10 23:13 - US-005: Implement revenue signal detector
+- Created backend/src/signals/revenue-detector.ts with detectRevenueSignals() function
+- Scores based on: revenue acceleration (up to 35pts), improving margins (up to 35pts), earnings/EPS growth (up to 30pts)
+- Needs minimum 3 quarters of data to analyze; returns empty array for insufficient data or no positive signals
+- 9 tests covering: null input, insufficient quarters, flat/declining revenue, acceleration, margins, EPS growth, strength bounds, signal shape
+- Files changed: backend/src/signals/revenue-detector.ts, backend/src/signals/revenue-detector.test.ts
+- **Learnings:** Same detector pattern as others. Revenue detector uses IncomeStatementData[] directly from types.ts (no local interface needed). Description gets capitalized so tests should use case-insensitive matching.
+---
+
+## 2026-02-10 23:28 - US-006: Implement technical signal detector
+- Created backend/src/signals/technical-detector.ts with detectTechnicalSignals() function
+- Takes TechnicalData { sma50, sma200, rsi } arrays of TechnicalIndicatorPoint
+- Golden cross: detects 50-day SMA crossing above 200-day SMA, scores 40-100 based on spread percentage
+- RSI oversold bounce: detects RSI dropping below 30 then recovering above 35, scores 30-100 based on recovery magnitude
+- 14 tests covering: null/empty input, insufficient data, golden cross detection/non-detection/always-above, RSI bounce/still-oversold/never-oversold/weak-bounce, strength scaling, combined signals, strength bounds
+- Files changed: backend/src/signals/technical-detector.ts, backend/src/signals/technical-detector.test.ts
+- **Learnings:** Technical detector differs from others: takes structured TechnicalData object (3 arrays) instead of a single array. FMP returns data most-recent-first. Date-keyed map needed to pair SMA50/SMA200 points.
+---
+
+## 2026-02-11 01:33 - US-008: Implement scanner service
+- Created backend/src/lib/scanner.ts with Scanner class
+- screenStocks with $500M-$10B market cap, Technology sector
+- Runs all 5 signal detectors on each stock in parallel (Promise.all for FMP calls)
+- Calculates scout score via calculateScoutScore, sorts results descending
+- In-memory cache with 1-hour TTL, clearCache() method
+- 12 tests covering: correct params, response structure, sorting, all detectors run, score/breakdown, stock mapping, caching, cache invalidation, clearCache, empty results, API error handling, relative scoring
+- Files changed: backend/src/lib/scanner.ts, backend/src/lib/scanner.test.ts
+- **Learnings:** FMP API calls per stock can be parallelized with Promise.all + .catch() for resilience. Quote data needs double cast (unknown first) due to Record<string,unknown> vs typed interface.
+---
+
+## 2026-02-11 02:33 - US-009: Implement API routes and wire into app
+- Created backend/src/routes.ts with createRoutes() factory accepting injectable deps (scanner, fmp)
+- GET /api/scan runs scanner, returns ScanResponse
+- GET /api/stock/:symbol fetches quote+profile+detectors, returns StockDetail with financials and priceHistory
+- GET /api/stock/:symbol/signals returns Signal[] for a stock
+- Routes mounted in app.ts via app.route('/', routes)
+- Error handling: 404 for unknown stocks, 500 for unexpected errors
+- Symbol params uppercased automatically
+- 10 integration tests with mocked scanner/FMP client
+- Files changed: backend/src/routes.ts, backend/src/routes.test.ts, backend/src/app.ts
+- **Learnings:** Hono's app.request() method is great for testing without a server. .catch(() => []) on FMP calls means network errors gracefully degrade to empty data, so the route returns 404 (not found) rather than 500.
 ---
