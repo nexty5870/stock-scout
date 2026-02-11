@@ -79,3 +79,16 @@ Started: 2026-02-10T22:32Z
 - Files changed: backend/src/lib/scanner.ts, backend/src/lib/scanner.test.ts
 - **Learnings:** FMP API calls per stock can be parallelized with Promise.all + .catch() for resilience. Quote data needs double cast (unknown first) due to Record<string,unknown> vs typed interface.
 ---
+
+## 2026-02-11 02:33 - US-009: Implement API routes and wire into app
+- Created backend/src/routes.ts with createRoutes() factory accepting injectable deps (scanner, fmp)
+- GET /api/scan runs scanner, returns ScanResponse
+- GET /api/stock/:symbol fetches quote+profile+detectors, returns StockDetail with financials and priceHistory
+- GET /api/stock/:symbol/signals returns Signal[] for a stock
+- Routes mounted in app.ts via app.route('/', routes)
+- Error handling: 404 for unknown stocks, 500 for unexpected errors
+- Symbol params uppercased automatically
+- 10 integration tests with mocked scanner/FMP client
+- Files changed: backend/src/routes.ts, backend/src/routes.test.ts, backend/src/app.ts
+- **Learnings:** Hono's app.request() method is great for testing without a server. .catch(() => []) on FMP calls means network errors gracefully degrade to empty data, so the route returns 404 (not found) rather than 500.
+---
